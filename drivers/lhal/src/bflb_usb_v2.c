@@ -1191,6 +1191,22 @@ int usbd_ep_open(uint8_t busid, const struct usb_endpoint_descriptor *ep)
                 return -1;
             }
         } else {
+            uint8_t fifo_type = USB_GET_ENDPOINT_TYPE(ep->bmAttributes);
+#if defined(BL616)
+            /* Interrupt FIFOs defer filling until a host IN finds them empty.
+             * Use bulk FIFO service to prefill dedicated interrupt IN packets
+             * at both FS and HS. The descriptor and software endpoint type
+             * stay interrupt, so host scheduling and DATA0/1 handshakes stay
+             * unchanged. Keep shared and high-bandwidth endpoints untouched. */
+            if (!USB_EP_DIR_IS_OUT(ep_addr) &&
+                fifo_type == USB_ENDPOINT_TYPE_INTERRUPT &&
+                !g_bl_udc.out_ep[ep_idx].ep_enable &&
+                !(ep_idx == 3 && shared3_enabled) &&
+                USB_GET_MAXPACKETSIZE(ep->wMaxPacketSize) <= 64 &&
+                USB_GET_MULT(ep->wMaxPacketSize) == 0) {
+                fifo_type = USB_ENDPOINT_TYPE_BULK;
+            }
+#endif
             bflb_usb_set_ep_fifomap(1, USB_FIFO_F0);
             bflb_usb_set_ep_fifomap(2, USB_FIFO_F1);
             bflb_usb_set_ep_fifomap(3, USB_FIFO_F2);
@@ -1217,13 +1233,13 @@ int usbd_ep_open(uint8_t busid, const struct usb_endpoint_descriptor *ep)
             bflb_usb_set_fifo_epmap(USB_FIFO_F7, 8, USB_FIFO_DIR_BID);
 #endif
             if (ep_idx == 1) {
-                bflb_usb_fifo_config(USB_FIFO_F0, USB_GET_ENDPOINT_TYPE(ep->bmAttributes), 512, 1, true);
+                bflb_usb_fifo_config(USB_FIFO_F0, fifo_type, 512, 1, true);
             } else if (ep_idx == 2) {
-                bflb_usb_fifo_config(USB_FIFO_F1, USB_GET_ENDPOINT_TYPE(ep->bmAttributes), 512, 1, true);
+                bflb_usb_fifo_config(USB_FIFO_F1, fifo_type, 512, 1, true);
             } else if (ep_idx == 3) {
-                bflb_usb_fifo_config(USB_FIFO_F2, USB_GET_ENDPOINT_TYPE(ep->bmAttributes), 512, 1, true);
+                bflb_usb_fifo_config(USB_FIFO_F2, fifo_type, 512, 1, true);
             } else if (ep_idx == 4) {
-                bflb_usb_fifo_config(USB_FIFO_F3, USB_GET_ENDPOINT_TYPE(ep->bmAttributes), 512, 1, true);
+                bflb_usb_fifo_config(USB_FIFO_F3, fifo_type, 512, 1, true);
 #if defined(BL618DG) || defined(BL616CL)
             } else if (ep_idx == 5) {
                 bflb_usb_fifo_config(USB_FIFO_F4, USB_GET_ENDPOINT_TYPE(ep->bmAttributes), 512, 1, true);
