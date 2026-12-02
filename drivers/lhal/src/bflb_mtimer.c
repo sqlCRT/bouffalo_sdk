@@ -82,8 +82,13 @@ uint64_t ATTR_TCM_SECTION bflb_mtimer_get_time_us(void)
     return romapi_bflb_mtimer_get_time_us();
 #else
 #if !defined(BL618DG) || defined(CPU_MODEL_A0) || defined(CPU_LP)
+#if defined(BL616)
+    uint32_t timeout = 0;
+    uint32_t tmp_low, tmp_high, tmp_low1, tmp_high1;
+#else
     volatile uint32_t timeout = 0;
     volatile uint64_t tmp_low, tmp_high, tmp_low1, tmp_high1;
+#endif
 
     do {
 #if defined(BL702) || defined(BL602) || defined(BL702L)
@@ -102,10 +107,11 @@ uint64_t ATTR_TCM_SECTION bflb_mtimer_get_time_us(void)
             return 0;
         }
     } while (tmp_low > tmp_low1 || tmp_high != tmp_high1);
+    uint64_t ticks = ((uint64_t)tmp_high1 << 32) + tmp_low1;
 #ifdef CONFIG_MTIMER_CUSTOM_FREQUENCE
-    return ((uint64_t)(((tmp_high1 << 32) + tmp_low1)) * ((uint64_t)(1 * 1000 * 1000)) / bflb_mtimer_get_freq());
+    return ticks * 1000000u / bflb_mtimer_get_freq();
 #else
-    return (uint64_t)(((tmp_high1 << 32) + tmp_low1));
+    return ticks;
 #endif
 #else
 #ifdef CONFIG_MTIMER_CUSTOM_FREQUENCE
