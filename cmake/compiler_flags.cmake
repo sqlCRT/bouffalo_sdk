@@ -42,8 +42,12 @@ sdk_add_compile_options(
     $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>
     $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions>
     -fstack-usage
-    -save-temps=obj
 )
+
+# Windows GCC shares .args.0 between parallel jobs in one object directory.
+if(NOT CMAKE_HOST_WIN32)
+    sdk_add_compile_options(-save-temps=obj)
+endif()
 
 if(NOT CONFIG_NO_SHORT_ENUMS)
     sdk_add_compile_options(-fshort-enums)

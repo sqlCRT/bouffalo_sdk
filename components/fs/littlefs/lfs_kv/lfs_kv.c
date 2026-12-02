@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <string.h>
 #include <errno.h>
 #ifdef CONFIG_FREERTOS
 #include <FreeRTOS.h>
@@ -260,6 +261,33 @@ size_t
 lfs_kv_get_blob(const char *key, void *value_buf, size_t buf_len, size_t *saved_value_len)
 {
     return lfs_kv_get_blob_offset(key, value_buf, buf_len, saved_value_len, 0);
+}
+
+bool lfs_kv_blob_equals(const char *key, const void *value, size_t len)
+{
+    if (!lfs || !key || (!value && len)) return false;
+    LFS_KV_LOCK();
+    if (kv_key2path(path_buffer, sizeof(path_buffer), LFS_KV_NAMESPACE, key) >= sizeof(path_buffer)) {
+        LFS_KV_UNLOCK(false);
+    }
+    lfs_file_t file;
+    if (lfs_file_open(lfs, &file, path_buffer, LFS_O_RDONLY) != LFS_ERR_OK) {
+        LFS_KV_UNLOCK(false);
+    }
+
+    lfs_soff_t size = lfs_file_size(lfs, &file);
+    bool equal = size >= 0 && (size_t)size == len;
+    uint8_t buffer[64];
+    const uint8_t *expected = value;
+    while (equal && len) {
+        size_t n = len < sizeof(buffer) ? len : sizeof(buffer);
+        equal = lfs_file_read(lfs, &file, buffer, n) == (lfs_ssize_t)n &&
+                memcmp(buffer, expected, n) == 0;
+        expected += n;
+        len -= n;
+    }
+    lfs_file_close(lfs, &file);
+    LFS_KV_UNLOCK(equal);
 }
 
 static lfs_kv_err_t kv_write_error(int32_t ret)
