@@ -114,6 +114,19 @@ int main(void)
         assert_value("synthetic-key", fake_key, sizeof(fake_key));
     }
 
+    unsigned char action_blob[3072];
+    for (size_t i = 0; i < sizeof(action_blob); ++i) action_blob[i] = (uint8_t)(i * 29);
+    assert(!lfs_kv_blob_equals("actions", action_blob, sizeof(action_blob)));
+    assert(lfs_kv_set_blob("actions", action_blob, sizeof(action_blob)) == LFS_KV_OK);
+    remount();
+    assert(lfs_kv_blob_equals("actions", action_blob, sizeof(action_blob)));
+    assert(!lfs_kv_blob_equals("actions", action_blob, sizeof(action_blob) - 1));
+    for (size_t i = 0; i < sizeof(action_blob); ++i) {
+        action_blob[i] ^= 1;
+        assert(!lfs_kv_blob_equals("actions", action_blob, sizeof(action_blob)));
+        action_blob[i] ^= 1;
+    }
+    assert(lfs_kv_del("actions") == LFS_KV_OK);
     unsigned char payload[1024];
     memset(payload, 0x5a, sizeof(payload));
     int full = 0;

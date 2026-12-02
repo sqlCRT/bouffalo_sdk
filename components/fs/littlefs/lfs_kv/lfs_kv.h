@@ -35,6 +35,7 @@ typedef enum {
 lfs_kv_err_t lfs_kv_init(void);
 
 size_t lfs_kv_get_blob(const char *key, void *value_buf, size_t buf_len, size_t *saved_value_len);
+bool lfs_kv_blob_equals(const char *key, const void *value, size_t len);
 size_t lfs_kv_get_blob_offset(const char *key, void *value_buf, size_t buf_len, size_t *saved_value_len, int offset);
 lfs_kv_err_t lfs_kv_set_blob(const char *key, const void *value_buf, size_t buf_len);
 
