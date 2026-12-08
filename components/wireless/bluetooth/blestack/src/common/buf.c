@@ -531,7 +531,7 @@ static u8_t *fixed_data_alloc(struct net_buf *buf, size_t *size, s32_t timeout)
 
 	*size = MIN(fixed->data_size, *size);
 
-	return fixed->data_pool + fixed->data_size * net_buf_id(buf);
+	return fixed->data_pool + fixed->data_size * (buf - pool->__bufs);
 }
 
 static void fixed_data_unref(struct net_buf *buf, u8_t *data)
